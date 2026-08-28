@@ -4,7 +4,7 @@
 > Web en vivo: **https://euronova.pages.dev** (Cloudflare Pages, deploy automático al hacer push a `main`).
 > Stack: Astro 7 + Tailwind v4. Datos centralizados en `src/data/site.ts`. Ver también `HANDOFF.md`.
 
-Última actualización: 2026-07-28.
+Última actualización: 2026-08-28.
 
 ---
 
@@ -28,9 +28,22 @@
 - **Marcas**: cinta (marquee) en movimiento continuo que **NO se para** al hover;
   título "Trabajamos con marcas de confianza"; quitada la frase "¿Buscas otra marca…".
 - **Transición rojo→negro**: seam sin escalón + hairline rojo difuminado en el footer.
-- **Logo**: ⭐ regenerado desde el **PDF oficial del rótulo** (`PINTURAS EURONOVA 1.pdf`
-  en Downloads) → `public/assets/marca/word.png` y `lockup.png` con la E correcta,
-  llama azul y contorno blanco, en PNG transparente. Header muestra "Pinturas Euronova".
+- **Logo OFICIAL (28-ago)**: el cliente entregó el **vectorial completo**, guardado en
+  `material-cliente/LOGO-oficial.pdf`. Se acabaron los PNG recortados a mano.
+  `python scripts/logo-oficial.py` lo trocea en SVG (nítidos a cualquier tamaño):
+  - `marca/euronova.svg` — logo principal (letras negras + halo blanco del rótulo),
+    para el rojo de marca y fondos claros. Va en la cabecera.
+  - `marca/euronova-blanco.svg` — letras en blanco, llama azul. Para fondos oscuros.
+    Va en el pie (antes ahí solo había texto).
+  - `marca/rotulo.svg` — el cartel entero de la tienda (banda roja + sello). SIN USAR
+    todavía: buena pieza para la sección de ubicación ("busca este rótulo").
+  - `marca/sello-tienda-de-pinturas.svg` — el recuadro negro. SIN USAR todavía.
+  - `marca/isotipo-e.svg` — la E característica suelta.
+  - `favicon.png`, `apple-touch-icon.png`, `icon.svg` — la E en blanco sobre el rojo.
+  Componente: `LogoEuronova.astro` con `variant="color" | "blanco"`.
+  ⚠️ Los SVG se REGENERAN: no editarlos a mano.
+  ⚠️ El logo oficial **no lleva eslogan** ("La vida es del color que tú quieras
+  pintarla" estaba en el PNG viejo). Si el cliente lo quiere, hay que pedirlo aparte.
 
 ---
 
@@ -67,5 +80,8 @@
   con frecuencia → verificar por JS (getComputedStyle) o Chrome real.
 - Un solo negro de marca: `--color-rojo #d2262b`, `--color-rojo-800/900` granates;
   negro base `#171111`.
+- ⚠️ **ROJO A DECIDIR**: el vectorial oficial usa `#e3000f` (rojo puro, más vivo); la
+  web usa `#d2262b`, que se sacó de una FOTO del rótulo (y las fotos apagan el color).
+  El logo se ve bien en los dos. Pendiente de decisión del usuario.
 - Reglas del cliente: español de España; no instalar/tocar cosas sin avisar; diseño
   mobile-first; nada de fondos crema (rechazados); logos de marca sobre fondo claro.

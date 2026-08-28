@@ -1,35 +1,32 @@
 ---
-// Logotipo DEFINITIVO: arte del rotulista (versión sobre blanco → transparente,
-// contorno blanco fino horneado) con la E REAL del cartel fotografiada por el
-// cliente, enderezada e integrada con el mismo negro y contorno (sin costura).
+// Logotipo OFICIAL de Pinturas Euronova.
+//
+// Los SVG salen del arte VECTORIAL del cliente (`material-cliente/LOGO-oficial.pdf`,
+// el mismo archivo del rotulista) con `python scripts/logo-oficial.py`.
+// NO editar los SVG a mano: se regeneran y se perderían los cambios.
 import { asset } from '../lib/asset';
 
 interface Props {
-  variant?: 'full' | 'compact';
+  /**
+   * 'color'  → letras negras con el halo blanco del rótulo. Va sobre el rojo de
+   *            marca y sobre fondos claros.
+   * 'blanco' → letras en blanco (la llama sigue azul). Para fondos oscuros.
+   */
+  variant?: 'color' | 'blanco';
   class?: string;
+  loading?: 'eager' | 'lazy';
 }
-const { variant = 'full', class: className = '' } = Astro.props;
+const { variant = 'color', class: className = '', loading = 'eager' } = Astro.props;
+const archivo = variant === 'blanco' ? 'euronova-blanco.svg' : 'euronova.svg';
 ---
 
-{
-  variant === 'compact' ? (
-    <img
-      src={asset('/assets/marca/word.png') + '?v=2'}
-      alt="Pinturas Euronova"
-      class={className}
-      width="1500"
-      height="437"
-      loading="eager"
-    />
-  ) : (
-    <img
-      src={asset('/assets/marca/lockup.png') + '?v=2'}
-      alt="Pinturas Euronova — La vida es del color que tú quieras pintarla"
-      class={className}
-      width="1600"
-      height="471"
-      loading="eager"
-      fetchpriority="high"
-    />
-  )
-}
+<img
+  src={asset(`/assets/marca/${archivo}`)}
+  alt="Pinturas Euronova"
+  class={className}
+  width="724"
+  height="188"
+  loading={loading}
+  fetchpriority={loading === 'eager' ? 'high' : undefined}
+  decoding="async"
+/>
