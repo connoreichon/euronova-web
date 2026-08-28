@@ -1,8 +1,14 @@
 ---
-// Fondo procedural: gotas de pintura (rojo de marca) que caen, se estiran y al
-// impactar SALPICAN (subgotas + mancha que se difumina + goteo ocasional en la
-// pared). Canvas fijo detrás del contenido; se ve en las secciones oscuras (las
-// rojas, opacas, lo tapan). Respeta prefers-reduced-motion. Sin dependencias.
+// Fondo procedural: gotas de pintura de marca que caen, se estiran y al impactar
+// SALPICAN (mancha irregular que florece, subgotas que aterrizan y goteo ocasional).
+//
+// Va en un canvas fijo detrás del contenido (z-index -1), así que solo se ve en las
+// secciones oscuras: las rojas son opacas y lo tapan. Sin dependencias.
+//
+// OJO: el bucle se reprograma al PRINCIPIO del frame. Si un fallo de dibujo lanzase
+// una excepción a mitad, la animación seguiría viva en vez de quedarse congelada
+// (es justo lo que pasaba antes: un radio negativo mataba el canvas en el primer
+// impacto y no volvía a caer nada en toda la web).
 ---
 
 <canvas id="fondo-gotas" aria-hidden="true"></canvas>
@@ -15,9 +21,12 @@
     if (!ctx) return;
     const REDUCE = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    let W = 0,
-      H = 0;
-    const resize = () => {
+    const R = (a: number, b: number) => a + Math.random() * (b - a);
+    const entero = (a: number, b: number) => (a + Math.random() * (b - a + 1)) | 0;
+
+    let W = 0;
+    let H = 0;
+    const medir = () => {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       W = window.innerWidth;
       H = window.innerHeight;
@@ -25,133 +34,359 @@
       cv.height = Math.floor(H * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
-    resize();
-    window.addEventListener('resize', resize, { passive: true });
 
-    const R = (a: number, b: number) => a + Math.random() * (b - a);
-    // Rojos de marca vivos (con brillo) para que destaquen sobre el negro.
-    const COLORS = [
+    // Rojos de marca. El más claro es minoría: da el punto de luz sobre el negro.
+    const COLORES = [
+      [198, 34, 39],
+      [214, 42, 47],
       [214, 42, 47],
       [232, 66, 70],
-      [245, 92, 94],
-      [190, 32, 37],
-      [232, 66, 70]
+      [246, 96, 92]
     ];
-    const pick = () => COLORS[(Math.random() * COLORS.length) | 0];
-    const rgba = (c: number[], a: number) => `rgba(${c[0]},${c[1]},${c[2]},${a < 0 ? 0 : a})`;
-    const SHEEN = 'rgba(255,224,220,'; // reflejo húmedo
+    const tono = () => COLORES[(Math.random() * COLORES.length) | 0];
+    const rgba = (c: number[], a: number) =>
+      'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + (a > 0 ? (a < 1 ? a : 1) : 0) + ')';
 
-    type Drop = { x: number; y: number; vx: number; vy: number; r: number; c: number[]; a: number; impactY: number; sub?: boolean; life?: number };
-    type Splat = { x: number; y: number; rx: number; ry: number; a: number; decay: number; c: number[] };
-    type Drip = { x: number; y: number; len: number; maxLen: number; w: number; c: number[]; a: number; speed: number; head: number };
-    const drops: Drop[] = [];
-    const splats: Splat[] = [];
-    const drips: Drip[] = [];
-    const MAX_DROPS = W < 640 ? 14 : 22;
-
-    const spawn = () => {
-      const c = pick();
-      drops.push({ x: R(0, W), y: -30, vx: R(-0.15, 0.15), vy: R(1.3, 2.8), r: R(2, 5.4), c, a: R(0.55, 0.85), impactY: R(H * 0.2, H * 0.98) });
+    type Gota = {
+      x: number; y: number; vx: number; vy: number; r: number;
+      c: number[]; a: number; impacto: number; hija?: boolean; vida?: number;
+    };
+    type Mancha = {
+      x: number; y: number; r: number; radios: number[]; c: number[];
+      a: number; aMax: number; brote: number; poso: number;
+    };
+    type Reguero = {
+      x: number; y: number; largo: number; largoMax: number; ancho: number;
+      c: number[]; a: number; v: number; cabeza: number;
     };
 
-    const splash = (x: number, y: number, r: number, c: number[], a: number) => {
-      splats.push({ x, y, rx: r * R(2, 3.6), ry: r * R(0.8, 1.5), a: a * 0.72, decay: R(0.006, 0.014), c });
-      const n = 4 + ((Math.random() * 5) | 0);
-      for (let i = 0; i < n; i++) {
+    const gotas: Gota[] = [];
+    const manchas: Mancha[] = [];
+    const regueros: Reguero[] = [];
+
+    let MAX = 12;
+    let PAUSA: [number, number] = [190, 480];
+    // En móvil la pantalla es mucho más estrecha pero la gota medía igual, así que
+    // las manchas se comían el ancho: ahí van más pequeñas y más espaciadas.
+    let ESCALA = 1;
+    const calibrar = () => {
+      const estrecho = W < 700;
+      MAX = estrecho ? 7 : 12;
+      PAUSA = estrecho ? [330, 800] : [190, 480];
+      ESCALA = estrecho ? 0.72 : 1;
+    };
+
+    /** Silueta cerrada e irregular: una mancha de pintura no es una elipse. */
+    const silueta = (x: number, y: number, radios: number[], k: number) => {
+      const n = radios.length;
+      const p = (i: number): [number, number] => {
+        const ang = ((i % n) / n) * Math.PI * 2;
+        const r = radios[((i % n) + n) % n] * k;
+        // algo achatada: la gota llega con inercia y se despatarra a lo ancho
+        return [x + Math.cos(ang) * r, y + Math.sin(ang) * r * 0.86];
+      };
+      const a0 = p(0);
+      const a1 = p(1);
+      ctx.beginPath();
+      ctx.moveTo((a0[0] + a1[0]) / 2, (a0[1] + a1[1]) / 2);
+      for (let i = 1; i <= n; i++) {
+        const c = p(i);
+        const s = p(i + 1);
+        ctx.quadraticCurveTo(c[0], c[1], (c[0] + s[0]) / 2, (c[1] + s[1]) / 2);
+      }
+      ctx.closePath();
+    };
+
+    /** Lágrima: punta arriba, fondo redondo. El largo lo pone la velocidad. */
+    const lagrima = (x: number, y: number, r: number, largo: number) => {
+      ctx.beginPath();
+      ctx.moveTo(x, y - largo);
+      ctx.bezierCurveTo(x + r * 0.5, y - largo * 0.6, x + r, y - r * 0.8, x + r, y);
+      ctx.arc(x, y, r, 0, Math.PI);
+      ctx.bezierCurveTo(x - r, y - r * 0.8, x - r * 0.5, y - largo * 0.6, x, y - largo);
+      ctx.closePath();
+    };
+
+    const nacer = () => {
+      // Profundidad: las de delante son mayores, más rápidas y más opacas; las del
+      // fondo, pequeñas y apagadas. Da capas sin necesidad de parallax.
+      const z = R(0.55, 1.25);
+      gotas.push({
+        x: R(0, W),
+        y: -40,
+        vx: R(-0.12, 0.12),
+        vy: R(1, 2.2) * z,
+        r: R(2.2, 5.4) * z * ESCALA,
+        c: tono(),
+        a: R(0.42, 0.62) * (0.65 + z * 0.35),
+        // 1 de cada 6 se va abajo del todo sin reventar: rompe el patrón
+        impacto: Math.random() < 0.17 ? H + 120 : R(H * 0.22, H * 0.95)
+      });
+    };
+
+    const salpicar = (x: number, y: number, r: number, c: number[], a: number) => {
+      // Cuerpo bastante redondo (variación corta) + dos o tres picos concretos.
+      // Con pocos puntos y mucha variación salían esquirlas, no salpicaduras.
+      const base = r * R(2.2, 3.2);
+      const n = entero(14, 20);
+      const radios: number[] = [];
+      for (let i = 0; i < n; i++) radios.push(base * R(0.82, 1.14));
+      const picos = entero(1, 3);
+      for (let i = 0; i < picos; i++) {
+        radios[(Math.random() * n) | 0] *= R(1.35, 1.8);
+      }
+      manchas.push({
+        x,
+        y,
+        r,
+        radios,
+        c,
+        a: 0,
+        aMax: a * R(0.5, 0.72),
+        brote: 0,
+        // se seca despacio: quedan marcas de rato en la pared, no destellos
+        poso: R(0.00028, 0.0009)
+      });
+
+      // Salpicones satélite: puntitos sueltos alrededor. Es lo que hace que se
+      // lea como salpicadura y no como una mancha sola.
+      const satelites = entero(2, 5);
+      for (let i = 0; i < satelites; i++) {
         const ang = R(0, Math.PI * 2);
-        const sp = R(1, 4.2);
-        drops.push({ x, y, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp - R(0.5, 2.4), r: R(0.7, 2), c, a: a * 0.85, sub: true, life: R(0.5, 1), impactY: H + 50 });
+        const dist = base * R(1.3, 2.9);
+        const rs = r * R(0.22, 0.6);
+        const radiosS: number[] = [];
+        for (let j = 0; j < 9; j++) radiosS.push(rs * R(0.85, 1.25));
+        manchas.push({
+          x: x + Math.cos(ang) * dist,
+          y: y + Math.sin(ang) * dist * 0.8,
+          r: rs,
+          radios: radiosS,
+          c,
+          a: 0,
+          aMax: a * R(0.3, 0.5),
+          brote: 0,
+          poso: R(0.0006, 0.0016)
+        });
       }
-      if (Math.random() < 0.3) {
-        drips.push({ x, y, len: 0, maxLen: R(20, 90), w: R(1.2, 2.6), c, a: a * 0.7, speed: R(0.25, 0.8), head: r * R(1, 1.8) });
+
+      const hijas = entero(3, 6);
+      for (let i = 0; i < hijas; i++) {
+        const ang = R(-Math.PI, 0); // hacia arriba y a los lados, como al rebotar
+        const imp = R(1.2, 4);
+        gotas.push({
+          x,
+          y,
+          vx: Math.cos(ang) * imp,
+          vy: Math.sin(ang) * imp - R(0.3, 1.2),
+          r: R(0.7, 1.9),
+          c,
+          a: a * 0.8,
+          hija: true,
+          vida: R(0.55, 1),
+          impacto: y + R(6, 46)
+        });
+      }
+      if (Math.random() < 0.26) {
+        regueros.push({
+          x,
+          y,
+          largo: 0,
+          largoMax: R(18, 95),
+          ancho: R(1.1, 2.4),
+          c,
+          a: a * 0.55,
+          v: R(0.18, 0.6),
+          cabeza: r * R(0.9, 1.5)
+        });
       }
     };
 
-    let acc = 0;
-    let last = 0;
-    let nextSpawn = R(120, 280);
+    let acumulado = 0;
+    let anterior = 0;
+    let siguiente = R(260, 700);
+
     const frame = (t: number) => {
-      const dt = Math.min(t - (last || t), 40);
-      last = t;
-      acc += dt;
-      if (acc > nextSpawn) {
-        acc = 0;
-        nextSpawn = R(130, 300);
-        if (drops.filter((d) => !d.sub).length < MAX_DROPS) spawn();
+      // Se reprograma ANTES de dibujar: pase lo que pase, el fondo sigue vivo.
+      requestAnimationFrame(frame);
+      if (document.hidden) {
+        anterior = t;
+        return;
       }
+      const dt = Math.min(t - (anterior || t), 40);
+      anterior = t;
+      // referencia a 60 fps: no se acelera en pantallas de 120 Hz
+      const k = dt / 16.7;
+
+      acumulado += dt;
+      if (acumulado > siguiente) {
+        acumulado = 0;
+        siguiente = R(PAUSA[0], PAUSA[1]);
+        let principales = 0;
+        for (const g of gotas) if (!g.hija) principales++;
+        if (principales < MAX) nacer();
+      }
+
       ctx.clearRect(0, 0, W, H);
 
-      // Manchas de impacto (al fondo).
-      for (let i = splats.length - 1; i >= 0; i--) {
-        const s = splats[i];
-        s.a -= s.decay;
-        if (s.a <= 0) {
-          splats.splice(i, 1);
+      // 1. Manchas de impacto (al fondo).
+      for (let i = manchas.length - 1; i >= 0; i--) {
+        const m = manchas[i];
+        if (m.brote < 1) {
+          m.brote = Math.min(1, m.brote + 0.14 * k);
+          m.a = m.aMax * m.brote;
+        } else {
+          m.a -= m.poso * k;
+        }
+        if (m.a <= 0) {
+          manchas.splice(i, 1);
           continue;
         }
-        ctx.fillStyle = rgba(s.c, s.a);
-        ctx.beginPath();
-        ctx.ellipse(s.x, s.y, s.rx, s.ry, 0, 0, Math.PI * 2);
+        // el brote frena al final: la pintura se extiende y se para
+        const k2 = 0.45 + 0.55 * (1 - (1 - m.brote) * (1 - m.brote));
+        ctx.fillStyle = rgba(m.c, m.a);
+        silueta(m.x, m.y, m.radios, k2);
+        ctx.fill();
+        // corazón más denso, como la pintura recién caída
+        ctx.fillStyle = rgba(m.c, m.a * 0.5);
+        silueta(m.x, m.y, m.radios, k2 * 0.45);
         ctx.fill();
       }
-      // Goteo en la pared.
-      for (let i = drips.length - 1; i >= 0; i--) {
-        const d = drips[i];
-        if (d.len < d.maxLen) d.len += d.speed;
-        else d.a -= 0.008;
-        if (d.a <= 0) {
-          drips.splice(i, 1);
+
+      // 2. Regueros por la pared.
+      for (let i = regueros.length - 1; i >= 0; i--) {
+        const g = regueros[i];
+        if (g.largo < g.largoMax) {
+          // pierde fuerza según baja
+          g.largo += g.v * k * (1 - (g.largo / g.largoMax) * 0.65);
+        } else {
+          g.a -= 0.0022 * k;
+        }
+        if (g.a <= 0) {
+          regueros.splice(i, 1);
           continue;
         }
-        ctx.fillStyle = rgba(d.c, d.a);
-        ctx.fillRect(d.x - d.w / 2, d.y, d.w, d.len);
+        ctx.fillStyle = rgba(g.c, g.a);
         ctx.beginPath();
-        ctx.arc(d.x, d.y + d.len, d.head, 0, Math.PI * 2);
+        ctx.moveTo(g.x - g.ancho / 2, g.y);
+        ctx.lineTo(g.x + g.ancho / 2, g.y);
+        ctx.lineTo(g.x + g.ancho * 0.36, g.y + g.largo);
+        ctx.lineTo(g.x - g.ancho * 0.36, g.y + g.largo);
+        ctx.closePath();
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(g.x, g.y + g.largo, Math.max(0.4, g.cabeza), 0, Math.PI * 2);
         ctx.fill();
       }
-      // Gotas que caen.
-      for (let i = drops.length - 1; i >= 0; i--) {
-        const d = drops[i];
-        d.vy += 0.09;
-        d.x += d.vx;
-        d.y += d.vy;
-        if (d.sub) {
-          d.life! -= 0.022;
-          if (d.life! <= 0 || d.y > H + 20) {
-            drops.splice(i, 1);
+
+      // 3. Gotas cayendo.
+      for (let i = gotas.length - 1; i >= 0; i--) {
+        const d = gotas[i];
+        d.vy += 0.085 * k;
+        d.x += d.vx * k;
+        d.y += d.vy * k;
+
+        if (d.hija) {
+          d.vida = (d.vida as number) - 0.016 * k;
+          if ((d.vida as number) <= 0) {
+            gotas.splice(i, 1);
+            continue;
+          }
+          if (d.vy > 0 && d.y >= d.impacto) {
+            // aterriza y se queda de punto: no se evapora en el aire
+            const radios: number[] = [];
+            for (let j = 0; j < 8; j++) radios.push(d.r * R(1.1, 1.9));
+            manchas.push({
+              x: d.x,
+              y: d.impacto,
+              r: d.r,
+              radios,
+              c: d.c,
+              a: 0,
+              aMax: d.a * 0.3,
+              brote: 0,
+              poso: R(0.002, 0.005)
+            });
+            gotas.splice(i, 1);
             continue;
           }
         }
-        const stretch = Math.min(d.vy * 1.4, 15);
-        const alpha = d.a * (d.sub ? Math.max(0, d.life!) : 1);
-        // Cuerpo de la gota con un ligero halo para que "brille" sobre el negro.
-        ctx.shadowColor = rgba(d.c, alpha * 0.6);
-        ctx.shadowBlur = d.sub ? 4 : 9;
-        ctx.fillStyle = rgba(d.c, alpha);
-        ctx.beginPath();
-        ctx.ellipse(d.x, d.y, d.r, d.r + stretch, 0, 0, Math.PI * 2);
+
+        // se estira con la velocidad; NUNCA por debajo de cero: un radio
+        // negativo lanza IndexSizeError y se lleva por delante la animación
+        const estirado = Math.max(0, Math.min(d.vy * 1.5, 17));
+        const alfa = d.a * (d.hija ? Math.max(0, d.vida as number) : 1);
+
+        ctx.fillStyle = rgba(d.c, alfa);
+        lagrima(d.x, d.y, d.r, estirado);
         ctx.fill();
-        ctx.shadowBlur = 0;
-        // Reflejo húmedo en las gotas grandes (no en las subgotas diminutas).
-        if (!d.sub && d.r > 2.4) {
-          ctx.fillStyle = SHEEN + (alpha * 0.55).toFixed(3) + ')';
+
+        // rastro tenue detrás de las rápidas: se lee como caída, no como sprite
+        if (!d.hija && d.vy > 3.2) {
+          const alto = d.r * 7;
+          const rastro = ctx.createLinearGradient(0, d.y - estirado - alto, 0, d.y - estirado);
+          rastro.addColorStop(0, rgba(d.c, 0));
+          rastro.addColorStop(1, rgba(d.c, alfa * 0.22));
+          ctx.fillStyle = rastro;
+          ctx.fillRect(d.x - d.r * 0.28, d.y - estirado - alto, d.r * 0.56, alto);
+        }
+
+        // brillo húmedo en las grandes
+        if (!d.hija && d.r > 3) {
+          ctx.fillStyle = 'rgba(255,226,220,' + (alfa * 0.4).toFixed(3) + ')';
           ctx.beginPath();
-          ctx.ellipse(d.x - d.r * 0.3, d.y - stretch * 0.15, d.r * 0.34, (d.r + stretch) * 0.3, 0, 0, Math.PI * 2);
+          ctx.ellipse(d.x - d.r * 0.32, d.y - d.r * 0.15, d.r * 0.26, d.r * 0.42, 0, 0, Math.PI * 2);
           ctx.fill();
         }
-        if (!d.sub && d.y >= d.impactY) {
-          splash(d.x, d.impactY, d.r, d.c, d.a);
-          drops.splice(i, 1);
+
+        if (!d.hija && d.y >= d.impacto) {
+          salpicar(d.x, d.impacto, d.r, d.c, d.a);
+          gotas.splice(i, 1);
           continue;
         }
-        if (d.y > H + 40) drops.splice(i, 1);
+        if (d.y > H + 60) gotas.splice(i, 1);
       }
-      requestAnimationFrame(frame);
     };
 
-    if (!REDUCE) {
-      // Arranca con algunas manchas para no empezar en vacío.
-      for (let i = 0; i < 5; i++) splash(R(0, W), R(H * 0.3, H * 0.9), R(2, 4), pick(), 0.45);
+    /** Poso inicial: manchas ya secas para no arrancar con la pared vacía. */
+    const poso = (cuantas: number) => {
+      for (let i = 0; i < cuantas; i++) {
+        salpicar(R(0, W), R(H * 0.15, H * 0.95), R(2.2, 5) * ESCALA, tono(), R(0.3, 0.55));
+      }
+      gotas.length = 0; // las subgotas del arranque sobran
+      regueros.length = 0;
+      for (const m of manchas) {
+        m.brote = 1;
+        m.a = m.aMax;
+      }
+    };
+
+    const pintarQuieto = () => {
+      ctx.clearRect(0, 0, W, H);
+      for (const m of manchas) {
+        ctx.fillStyle = rgba(m.c, m.a);
+        silueta(m.x, m.y, m.radios, 1);
+        ctx.fill();
+      }
+    };
+
+    medir();
+    calibrar();
+    window.addEventListener(
+      'resize',
+      () => {
+        medir();
+        calibrar();
+        if (REDUCE) pintarQuieto();
+      },
+      { passive: true }
+    );
+
+    if (REDUCE) {
+      poso(7);
+      pintarQuieto();
+    } else {
+      poso(5);
       requestAnimationFrame(frame);
     }
   })();

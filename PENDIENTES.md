@@ -28,6 +28,22 @@
 - **Marcas**: cinta (marquee) en movimiento continuo que **NO se para** al hover;
   título "Trabajamos con marcas de confianza"; quitada la frase "¿Buscas otra marca…".
 - **Transición rojo→negro**: seam sin escalón + hairline rojo difuminado en el footer.
+- **Fondo negro unificado + gotas (28-ago)**: las gotas llevaban tiempo MUERTAS.
+  `ctx.ellipse` recibia un radio negativo (las subgotas salen hacia arriba, `vy` < 0,
+  y el estirado se restaba del radio); la excepcion cortaba `frame()` ANTES del
+  `requestAnimationFrame` final, asi que la animacion moria en el primer impacto y
+  dejaba el lienzo en negro para toda la sesion. Reescrito `FondoGotas.astro`:
+  - el bucle se reprograma al PRINCIPIO del frame (un fallo de dibujo ya no lo mata)
+  - gotas en forma de lagrima con rastro, no elipses; profundidad (las de delante
+    mas grandes, rapidas y opacas); manchas de impacto irregulares que "florecen",
+    con picos y salpicones satelite; regueros que pierden fuerza al bajar
+  - se para sola con la pestana en segundo plano y respeta prefers-reduced-motion
+  - coste medido: 0,18 ms/frame en el peor caso (93x por debajo de los 16,7 ms)
+- **Negro unificado (28-ago)**: fuera `.sec-alt`, el velo de 2,2% de luz que llevaban
+  SIETE secciones oscuras seguidas. Cada una repetia el mismo escalon en su costura y
+  eso era lo que se veia como "negros distintos". Ahora el negro es UNO: el fondo fijo
+  del body. Y el grano pasa de mosaico de 180 px a 500 px (los "cuadraditos" eran la
+  repeticion del mosaico). El grano del hero rojo NO se toca: ese fondo le gusta.
 - **Logo OFICIAL (28-ago)**: el cliente entregó el **vectorial completo**, guardado en
   `material-cliente/LOGO-oficial.pdf`. Se acabaron los PNG recortados a mano.
   `python scripts/logo-oficial.py` lo trocea en SVG (nítidos a cualquier tamaño):
@@ -47,29 +63,28 @@
 
 ---
 
-## ⏳ PENDIENTE (por hacer)
+## PENDIENTE (por hacer)
 
 1. **Fachada del probador** (`public/assets/img/simulador/fachada.jpg` + `fachada-mask.png`):
-   cambiar por una fachada sencilla pero que mole + regenerar la máscara (blanco = muro
+   cambiar por una fachada sencilla pero que mole + regenerar la mascara (blanco = muro
    pintable). Mantener probar/dividir colores. El probador es `Tintometria.astro` (#color).
-2. **Fondo negro con gotas de pintura**: al usuario NO le gustan los fondos negros
-   actuales ("veo distintos negros", "cuadraditos"). Quiere **negro unificado** con
-   **gotitas de pintura cayendo e impactando** de forma procedural, orgánica, fluida y
-   con calidad (animación + textura de gotas/salpicaduras). Los fondos ROJOS sí le gustan.
-3. **Mover CTA "mejor en persona"** (`CTAFinal.astro`) para que vaya **junto a Google
+2. **Mover CTA "mejor en persona"** (`CTAFinal.astro`) para que vaya **junto a Google
    Maps** (`Ubicacion.astro`): texto "mejor ven en persona" al lado del mapa.
-4. **Ficha de producto BUPISA Nakar** (interior): recortar el bote a PNG (tamaño
-   ESTÁNDAR fijo, plantilla reutilizable; asa siempre hacia atrás o todas sin asa) +
-   descripción de la ficha técnica (buscar en bupisa.com). Va en Pinturas de Interior.
-   ⚠️ BLOQUEADO: la foto del bote se pegó en el chat y NO es accesible como archivo.
-5. **Bugs móvil/PC de /cartas y probador** (de la última captura):
-   - Móvil: el mini-selector RAL/NCS/EUROTREND + lupa (`#mini-cartas`) queda **solapado
-     por el header** → bajar su `top`.
-   - PC: ese mini-buscador **no aparece** → revisar el IntersectionObserver / visibilidad.
-   - Móvil: **bordes gruesos feos** en el apartado "muestra de la pared" del probador →
+3. **Ficha de producto BUPISA Nakar** (interior): recortar el bote a PNG (tamano
+   ESTANDAR fijo, plantilla reutilizable; asa siempre hacia atras o todas sin asa) +
+   descripcion de la ficha tecnica (buscar en bupisa.com). Va en Pinturas de Interior.
+   BLOQUEADO: la foto del bote se pego en el chat y NO es accesible como archivo.
+4. **Bugs movil/PC de /cartas y probador** (de la ultima captura):
+   - Movil: el mini-selector RAL/NCS/EUROTREND + lupa (`#mini-cartas`) queda **solapado
+     por el header** -> bajar su `top`.
+   - PC: ese mini-buscador **no aparece** -> revisar el IntersectionObserver / visibilidad.
+   - Movil: **bordes gruesos feos** en el apartado "muestra de la pared" del probador ->
      afinar/quitar esos bordes.
+5. **Decidir el rojo**: oficial `#e3000f` (del vectorial) vs `#d2262b` (el de la web,
+   sacado de una foto). Ver notas tecnicas.
+6. **Sin usar todavia**: `marca/rotulo.svg` (el cartel entero de la tienda) y
+   `marca/sello-tienda-de-pinturas.svg`. Encajan en la seccion de ubicacion.
 
----
 
 ## 🧰 NOTAS TÉCNICAS / GOTCHAS
 

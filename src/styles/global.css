@@ -126,7 +126,7 @@ body::after {
   pointer-events: none;
   opacity: 0.04;
   mix-blend-mode: overlay;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='500' height='500'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='500' height='500' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
 /* Lienzo de gotas de pintura: fijo, detrás del contenido, encima de la atmósfera.
@@ -402,10 +402,9 @@ body::after {
   );
 }
 
-/* Ritmo tonal: secciones "elevadas" con un velo mínimo (2-3% luz). */
-.sec-alt {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.022), transparent 26%);
-}
+/* NO volver a meter un velo por seccion (antes: .sec-alt, 2,2% de luz arriba).
+   Con siete secciones oscuras seguidas ese escalon se repetia en cada costura y
+   se leia como "negros distintos". El negro es UNO: el del fondo fijo del body. */
 
 /* Secciones ROJAS con profundidad: UN solo rojo de marca. La variación viene de
    luz blanca (arriba-derecha) y granate derivado (abajo-izquierda) — nunca de
@@ -793,7 +792,7 @@ body.modal-lock {
   background-color: #bcb9b2;
   background-image:
     linear-gradient(100deg, transparent 52%, rgba(255, 255, 255, 0.2) 60%, transparent 70%),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='s'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.7' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23s)' opacity='0.08'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='500' height='500'%3E%3Cfilter id='s'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.7' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='500' height='500' filter='url(%23s)' opacity='0.08'/%3E%3C/svg%3E"),
     linear-gradient(180deg, #c9c6c0 0%, #a9a69f 100%);
 }
 
@@ -2105,7 +2104,7 @@ body.modal-lock {
   pointer-events: none;
   opacity: 0.05;
   mix-blend-mode: soft-light;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='500' height='500'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='500' height='500' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 /* Pared pintada de rojo de marca (luz cálida arriba-dcha, granate abajo-izq). */
 .paint-surface--red {
