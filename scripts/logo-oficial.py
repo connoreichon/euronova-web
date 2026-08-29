@@ -23,6 +23,7 @@ NEGRO = ("#1a1a18", "#010005")
 BLANCO = "#ffffff"
 ROJO = "#e3000f"  # el rojo del rotulo, medido en el vectorial
 AZUL = "#0062a8"  # la llama
+FILETE = "1.1"  # grosor del filete blanco EN PIXELES DE PANTALLA (ver a_web)
 
 # Regiones del PDF (coordenadas de pagina, en puntos)
 ROTULO = fitz.Rect(21.5, 43.5, 812.4, 123.7)   # banda roja + sello
@@ -86,6 +87,35 @@ def escribir_svg(destino, trazos, region, margen=1.5, recolorear=None, titulo=""
     )
     destino.write_text(svg, encoding="utf-8")
     print(f"  {destino.name:32} {len(cuerpo):2} trazos  {r.width:.0f}x{r.height:.0f}  {destino.stat().st_size / 1024:.1f} KB")
+
+
+def a_web(trazo):
+    """Version para pantalla.
+
+    El arte del rotulista lleva el filete blanco HORNEADO: unas formas blancas
+    debajo de las letras, con un grosor fijo pensado para un rotulo de metros.
+    A 40 px de cabecera ese filete mide 0,27 px -> el navegador no puede pintarlo
+    y lo reparte en gris irregular por los bordes (se ve como si las letras
+    tuvieran ampollas y como si el recorte estuviera mal hecho). Encima, en
+    "pinturas" el mismo filete queda proporcionalmente gordo, asi que las dos
+    palabras salen con contornos distintos.
+
+    Solucion: quitar el blanco horneado y volver a poner el filete como TRAZO con
+    `vector-effect="non-scaling-stroke"`, que se mide en pixeles de pantalla y no
+    en unidades del dibujo. Asi mide siempre lo mismo, se vea al tamano que se vea.
+    """
+    fill = re.search(r'fill="(#[0-9a-fA-F]{6})"', trazo)
+    if not fill:
+        return trazo
+    color = fill.group(1).lower()
+    if color == BLANCO:
+        return None  # el filete horneado se va: lo repone el trazo
+    if color in NEGRO:
+        return trazo[:-2] + (
+            ' stroke="%s" stroke-width="%s" vector-effect="non-scaling-stroke"'
+            ' paint-order="stroke" stroke-linejoin="round"/>' % (BLANCO, FILETE)
+        )
+    return trazo  # el azul de la llama se queda
 
 
 def a_blanco(trazo):
@@ -229,6 +259,9 @@ def main():
 
     SALIDA.mkdir(parents=True, exist_ok=True)
     escribir_svg(SALIDA / "euronova.svg", dentro(LOCKUP), LOCKUP,
+                 recolorear=a_web, titulo="Pinturas Euronova")
+    # El arte tal cual viene del rotulista, por si hace falta para imprenta.
+    escribir_svg(SALIDA / "euronova-arte-original.svg", dentro(LOCKUP), LOCKUP,
                  titulo="Pinturas Euronova")
     escribir_svg(SALIDA / "euronova-blanco.svg", dentro(LOCKUP), LOCKUP,
                  recolorear=a_blanco, titulo="Pinturas Euronova")

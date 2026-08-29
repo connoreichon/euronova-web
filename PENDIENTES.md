@@ -28,6 +28,20 @@
 - **Marcas**: cinta (marquee) en movimiento continuo que **NO se para** al hover;
   título "Trabajamos con marcas de confianza"; quitada la frase "¿Buscas otra marca…".
 - **Transición rojo→negro**: seam sin escalón + hairline rojo difuminado en el footer.
+- **Filete del logo (29-ago)**: el logo se veia mal en la cabecera y el usuario lo
+  canto: "pinturas" con un contorno gordo, "Euronov@" sin contorno y con los bordes
+  llenos de ampollas. NO era gusto, era un defecto de render: el arte del rotulista
+  trae el filete blanco HORNEADO (formas blancas debajo de las letras) con un grosor
+  fijo pensado para un rotulo de metros. A 40 px de cabecera ese filete mide 0,27 px,
+  el navegador no puede pintarlo y lo reparte en gris irregular; y en "pinturas",
+  al ser letra mas pequena, el mismo filete queda proporcionalmente gordo. De ahi que
+  cada palabra saliera con un contorno distinto.
+  Arreglo: quitar el blanco horneado y reponer el filete como TRAZO con
+  `vector-effect="non-scaling-stroke"` (grosor en PIXELES DE PANTALLA, constante se
+  vea al tamano que se vea). Constante `FILETE` en `scripts/logo-oficial.py`.
+  El arte tal cual queda guardado en `marca/euronova-arte-original.svg` para imprenta.
+  LECCION: un logo de rotulo NUNCA se mete tal cual en una cabecera web; los grosores
+  pensados para metros se deshacen por debajo del pixel.
 - **Fondo negro unificado + gotas (28-ago)**: las gotas llevaban tiempo MUERTAS.
   `ctx.ellipse` recibia un radio negativo (las subgotas salen hacia arriba, `vy` < 0,
   y el estirado se restaba del radio); la excepcion cortaba `frame()` ANTES del
