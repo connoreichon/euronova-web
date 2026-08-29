@@ -28,6 +28,32 @@
 - **Marcas**: cinta (marquee) en movimiento continuo que **NO se para** al hover;
   título "Trabajamos con marcas de confianza"; quitada la frase "¿Buscas otra marca…".
 - **Transición rojo→negro**: seam sin escalón + hairline rojo difuminado en el footer.
+- **Logo SIN filete (29-ago)**: el filete de 1,1 px se veia tembloroso, "sin pulso".
+  Causa: `paint-order="stroke"` hace que el relleno tape la mitad interior del trazo,
+  asi que de 1,1 px solo quedaban 0,55 px a la vista -> otra vez por debajo del pixel.
+  Se probaron 2,2 px (solido pero mucho mas gordo que el pelo original, parece
+  pegatina) y sin filete. DECIDIDO: sin filete. A 40 px un pelo no aporta, solo ruido,
+  y asi cabecera y pie son coherentes (ninguno lleva contorno). El filete original
+  sigue en `marca/euronova-arte-original.svg` para imprenta.
+- **HEADER/HERO (29-ago)**: dos fallos que el usuario canto por separado.
+  (1) SEPARACION: el hero reservaba el hueco del header con un `pt-28` a ojo. En movil
+  el header mide 118 px (el menu baja a segunda fila) y el texto empezaba en 112 px:
+  **-6 px**, o sea que arrancaba POR DETRAS de la barra. Por eso "se mezclaban las
+  letras". Ahora el Header mide su alto real y lo publica en `--alto-header`; el hero
+  usa `calc(var(--alto-header) + 3.5rem)` y las paginas interiores la clase
+  `.bajo-header`. Las anclas (`scroll-margin-top`) tambien salen de esa variable.
+  REGLA: nunca volver a reservar el hueco del header con un numero a ojo.
+  (2) COLOR: la barra solida era rojo PLANO y el hero lleva vineta y veladuras
+  granate que ademas cambian segun donde estes -> nunca van a casar, y el encuentro
+  se leia como un fallo. No se puede igualar: se DISENA. La barra remata con el mismo
+  filo del rotulo de la tienda (linea negra + linea blanca) y una sombra mas presente,
+  asi la union es un detalle de marca y no un corte.
+  (3) El fondo del header ya NO hace fundido (`transition` solo de `box-shadow`) y
+  entra a los 8 px de scroll: durante los 300 ms de fundido la barra quedaba
+  semitransparente y se leian las letras por detras.
+- **BUG de las versiones dobles (29-ago)**: quedaban cuatro `?v=6`/`?v=3` escritos a
+  mano que, sumados a la version automatica, daban URLs como `foto.webp?v=abc?v=6`.
+  Retirados (Hero, ProductosDestacados y productos/[slug]).
 - **CACHE RESUELTA DE RAIZ (29-ago)**: el cliente decia "sigo sin ver los cambios"
   y tenia razon. `public/_headers` cachea `/assets/*` una hora; al reemplazar el
   logo MANTENIENDO EL NOMBRE, el navegador seguia sirviendo el viejo. El componente

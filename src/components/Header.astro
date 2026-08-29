@@ -25,7 +25,7 @@ const enlaces = [
 <header
   id="site-header"
   data-solida={esPortada ? undefined : '1'}
-  class={`fixed inset-x-0 top-0 z-50 transition-[background-color,box-shadow] duration-300 ${
+  class={`fixed inset-x-0 top-0 z-50 transition-[box-shadow] duration-300 ${
     esPortada ? '' : 'header-solida'
   }`}
 >
@@ -91,11 +91,27 @@ const enlaces = [
   // Arriba: transparente sobre el hero (se ve su propio rojo). Con scroll: barra
   // sólida en el MISMO rojo de marca del hero (--color-rojo), sin salto de color.
   const header = document.getElementById('site-header');
+
+  // El header es fijo y cambia de alto segun el ancho (en movil el menu baja a una
+  // segunda fila). Antes el hero reservaba el hueco con un pt-28 a ojo: en movil el
+  // header medía 118px y el texto empezaba en 112px, o sea que arrancaba POR DETRAS
+  // de la barra. Ahora el header publica su alto real y el contenido lo respeta.
+  const medirAlto = () => {
+    if (!header) return;
+    document.documentElement.style.setProperty('--alto-header', `${Math.round(header.offsetHeight)}px`);
+  };
+  medirAlto();
+  addEventListener('resize', medirAlto, { passive: true });
+  // Las fuentes web cambian el alto al terminar de cargar.
+  if (document.fonts) document.fonts.ready.then(medirAlto);
   const aplicar = () => {
     if (!header || header.dataset.solida) return; // en páginas oscuras ya es sólido
     // Granate SÓLIDO (opaco) al bajar: la barra tapa por completo el logo del hero
     // y no se transparenta la palabra "pinturas" por detrás (líneas blancas).
-    header.classList.toggle('header-solida', window.scrollY > 24);
+    // El fondo entra de golpe (no se funde): durante un fundido la barra queda
+    // semitransparente y se leen las letras del hero por detras. Solo la sombra
+    // hace transicion. Y entra ya al primer pixel de scroll, no a los 24.
+    header.classList.toggle('header-solida', window.scrollY > 8);
   };
   aplicar();
   addEventListener('scroll', aplicar, { passive: true });

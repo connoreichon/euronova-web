@@ -92,6 +92,23 @@ html {
   border-radius: 4px;
 }
 
+/* ALTO DEL HEADER (lo mide el JS del propio Header y lo publica aqui).
+   Estos valores son solo el respaldo para el primer pintado y para sin-JS:
+   en movil el menu baja a una segunda fila, por eso el header es mas alto. */
+:root {
+  --alto-header: 7.5rem;
+}
+@media (min-width: 768px) {
+  :root {
+    --alto-header: 5.5rem;
+  }
+}
+
+/* Todo lo que arranca pegado al header reserva su hueco REAL, nunca a ojo. */
+.bajo-header {
+  padding-top: calc(var(--alto-header) + 2.5rem);
+}
+
 body {
   position: relative;
   font-family: var(--font-body);
@@ -142,7 +159,7 @@ body::after {
 }
 
 :where(section[id]) {
-  scroll-margin-top: 6.75rem; /* header doble en móvil */
+  scroll-margin-top: calc(var(--alto-header) + 1rem);
 }
 @media (min-width: 768px) {
   :where(section[id]) {
@@ -425,6 +442,8 @@ body::after {
 .hero-fondo {
   position: relative;
   isolation: isolate;
+  /* El hueco del header se calcula, no se adivina (ver --alto-header). */
+  padding-top: calc(var(--alto-header) + 3.5rem);
   /* ROJO DE MARCA (#d2262b) como color dominante — el mismo de CTAs, sello y logo.
      La profundidad se consigue con veladuras granate SOLO en los bordes y una
      viñeta suave; el centro se mantiene en rojo de marca limpio para que el titular
@@ -631,9 +650,25 @@ body.modal-lock {
 /* Header SÓLIDO: mismo ROJO DE MARCA que el hero (--color-rojo #d2262b). Se activa
    al bajar en la portada y de forma fija en páginas oscuras. Opaco a propósito para
    tapar por completo el logo del hero que queda detrás. */
+/* BARRA SOLIDA (con scroll).
+   El hero no es rojo plano: lleva vineta y veladuras granate, y ademas cambian
+   segun donde estes. Una barra de color plano NUNCA va a casar con lo que tiene
+   debajo, y el encuentro se lee como un fallo. Asi que la union se DISENA: la
+   barra remata con el mismo filo del rotulo de la tienda (linea negra + linea
+   blanca), que convierte el corte en un detalle de marca. */
 #site-header.header-solida {
   background-color: var(--color-rojo);
-  box-shadow: 0 12px 30px -18px rgba(60, 8, 10, 0.8);
+  /* Un poco de cuerpo, para que sea una banda pintada y no una losa plana. */
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.055), transparent 58%);
+  box-shadow: 0 10px 26px -14px rgba(28, 3, 5, 0.62);
+}
+#site-header.header-solida::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: 2px;
+  background: linear-gradient(180deg, #1a1a18 0 1px, rgba(255, 255, 255, 0.85) 1px 2px);
 }
 
 /* Foto del hero: entra al cargar (sin depender del IntersectionObserver — es el

@@ -23,7 +23,6 @@ NEGRO = ("#1a1a18", "#010005")
 BLANCO = "#ffffff"
 ROJO = "#e3000f"  # el rojo del rotulo, medido en el vectorial
 AZUL = "#0062a8"  # la llama
-FILETE = "1.1"  # grosor del filete blanco EN PIXELES DE PANTALLA (ver a_web)
 
 # Regiones del PDF (coordenadas de pagina, en puntos)
 ROTULO = fitz.Rect(21.5, 43.5, 812.4, 123.7)   # banda roja + sello
@@ -100,22 +99,26 @@ def a_web(trazo):
     "pinturas" el mismo filete queda proporcionalmente gordo, asi que las dos
     palabras salen con contornos distintos.
 
-    Solucion: quitar el blanco horneado y volver a poner el filete como TRAZO con
-    `vector-effect="non-scaling-stroke"`, que se mide en pixeles de pantalla y no
-    en unidades del dibujo. Asi mide siempre lo mismo, se vea al tamano que se vea.
+    Se probo a reponerlo como TRAZO con `vector-effect="non-scaling-stroke"`, pero
+    con `paint-order="stroke"` el relleno tapa la mitad interior del trazo: de 1,1 px
+    solo quedaban 0,55 px a la vista. Otra vez por debajo del pixel -> borde gris y
+    tembloroso, "sin pulso". Subirlo a 2,2 px si se ve solido, pero a 40 px de alto
+    ese contorno queda mucho mas gordo que el pelo del arte original y el logo
+    empieza a parecer una pegatina.
+
+    Decision: para pantalla NO va filete. Las letras solidas tienen el borde mas
+    firme posible (negro contra rojo, sin nada intermedio que pueda romperse), y
+    ademas asi el logo de la cabecera y el del pie son coherentes: ninguno lleva
+    contorno. El filete se conserva en `euronova-arte-original.svg` para imprenta,
+    que es donde el pelo del rotulista si tiene sitio para verse.
     """
     fill = re.search(r'fill="(#[0-9a-fA-F]{6})"', trazo)
     if not fill:
         return trazo
     color = fill.group(1).lower()
     if color == BLANCO:
-        return None  # el filete horneado se va: lo repone el trazo
-    if color in NEGRO:
-        return trazo[:-2] + (
-            ' stroke="%s" stroke-width="%s" vector-effect="non-scaling-stroke"'
-            ' paint-order="stroke" stroke-linejoin="round"/>' % (BLANCO, FILETE)
-        )
-    return trazo  # el azul de la llama se queda
+        return None  # el filete horneado se va
+    return trazo  # negro y azul se quedan tal cual
 
 
 def a_blanco(trazo):

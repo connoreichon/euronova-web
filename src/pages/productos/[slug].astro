@@ -46,7 +46,7 @@ const nRef = categoria.productos.length;
         loading="eager"
       />
       <div class="absolute inset-0 -z-10 bg-gradient-to-t from-negro via-negro/80 to-negro/40"></div>
-      <div class="container-x pt-28 pb-14 md:pt-36 md:pb-20">
+      <div class="container-x bajo-header pb-14 md:pb-20">
         <a
           href={asset('/') + '#productos'}
           class="inline-flex items-center gap-1.5 text-[13px] font-semibold text-papel/70 transition-colors hover:text-white"
@@ -129,14 +129,14 @@ const nRef = categoria.productos.length;
                   nombre: p.nombre,
                   tipo: p.tipo,
                   desc: p.desc,
-                  img: asset(p.img) + '?v=6',
+                  img: asset(p.img),
                   ficha: p.ficha
                 })}
                 aria-label={`Ver ficha técnica de ${p.marca} ${p.nombre}`}
               >
                 <div class="grid aspect-square place-items-center p-3">
                   <img
-                    src={`${asset(p.img)}?v=6`}
+                    src={asset(p.img)}
                     alt={`${p.marca} ${p.nombre}`}
                     class="max-h-full w-auto object-contain [filter:drop-shadow(0_12px_16px_rgba(0,0,0,0.55))]"
                     loading="lazy"

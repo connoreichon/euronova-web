@@ -31,7 +31,7 @@ const estrella =
   'M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5L2.6 9.4l6.5-.9z';
 ---
 
-<section id="top" class="hero-fondo pt-28 pb-20 text-white md:pt-36 md:pb-24">
+<section id="top" class="hero-fondo pb-20 text-white md:pb-24">
   <div class="container-x grid items-center gap-14 md:grid-cols-[1.06fr_1fr] lg:gap-16">
     <!-- Columna de contenido -->
     <div class="hero-anim">
@@ -114,7 +114,7 @@ const estrella =
           {
             productosDestacados.map((p, i) => (
               <img
-                src={`${asset(p.img)}?v=6`}
+                src={asset(p.img)}
                 alt={`${p.marca} ${p.nombre}`}
                 class={`hero-showcase__img ${i === 0 ? 'is-on' : ''}`}
                 data-marca={p.marca}
