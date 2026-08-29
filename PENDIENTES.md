@@ -51,6 +51,12 @@
   (3) El fondo del header ya NO hace fundido (`transition` solo de `box-shadow`) y
   entra a los 8 px de scroll: durante los 300 ms de fundido la barra quedaba
   semitransparente y se leian las letras por detras.
+- **Ultimo hueco de cache tapado (29-ago)**: `brocha-cursor.png` (el cursor de
+  brocha) se construia dentro de un `<script>` de CLIENTE, donde `asset()` no llega
+  (calcula el hash con node:fs, solo en compilacion). Era el unico /public que
+  llegaba sin `?v=`. Ahora la ruta versionada se deja en `<body data-brocha=...>` y
+  el script la lee de ahi. REGLA: si una ruta de /public hace falta en JS de cliente,
+  pasarla por un data-attribute desde el frontmatter, nunca construirla a mano.
 - **BUG de las versiones dobles (29-ago)**: quedaban cuatro `?v=6`/`?v=3` escritos a
   mano que, sumados a la version automatica, daban URLs como `foto.webp?v=abc?v=6`.
   Retirados (Hero, ProductosDestacados y productos/[slug]).

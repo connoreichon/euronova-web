@@ -101,7 +101,7 @@ const {
       })}
     />
   </head>
-  <body>
+  <body data-brocha={asset('/assets/pincel/brocha-cursor.png')}>
     <FondoGotas />
     <a
       href="#main"
@@ -315,7 +315,9 @@ const {
         wrap.className = 'brocha-cursor__wrap';
         const imgA = document.createElement('img');
         imgA.className = 'brocha-cursor__img';
-        imgA.src = `${BASE_URL}/assets/pincel/brocha-cursor.png`;
+        // La ruta VERSIONADA la deja el frontmatter en el body: aqui, dentro de un
+        // script de cliente, asset() no existe (calcula el hash en compilacion).
+        imgA.src = document.body.dataset.brocha || '';
         imgA.alt = '';
         wrap.appendChild(imgA);
         cont.appendChild(wrap);
