@@ -28,6 +28,16 @@
 - **Marcas**: cinta (marquee) en movimiento continuo que **NO se para** al hover;
   título "Trabajamos con marcas de confianza"; quitada la frase "¿Buscas otra marca…".
 - **Transición rojo→negro**: seam sin escalón + hairline rojo difuminado en el footer.
+- **CACHE RESUELTA DE RAIZ (29-ago)**: el cliente decia "sigo sin ver los cambios"
+  y tenia razon. `public/_headers` cachea `/assets/*` una hora; al reemplazar el
+  logo MANTENIENDO EL NOMBRE, el navegador seguia sirviendo el viejo. El componente
+  antiguo llevaba un `?v=2` a mano justo para esto y AL REESCRIBIRLO SE PERDIO.
+  Ya no se parchea a mano: `src/lib/asset.ts` calcula el **hash del contenido** del
+  archivo en tiempo de compilacion y lo pega como `?v=<hash8>`. Cambia solo cuando
+  cambia el archivo, y cubre los 42 usos de `asset()` — logo, iconos, fotos de
+  categorias, fachada del probador... todo lo que se sustituye con el mismo nombre.
+  El hash NO viaja al navegador (verificado: 0 archivos del build citan node:fs).
+  REGLA: para imagenes de /public usar SIEMPRE `asset()`, nunca la ruta a pelo.
 - **Filete del logo (29-ago)**: el logo se veia mal en la cabecera y el usuario lo
   canto: "pinturas" con un contorno gordo, "Euronov@" sin contorno y con los bordes
   llenos de ampollas. NO era gusto, era un defecto de render: el arte del rotulista
