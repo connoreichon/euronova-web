@@ -469,6 +469,10 @@ const SYS: Record<string, string> = {
   // MEMORIA de scroll por carta: al volver a una carta, sigues donde la dejaste
   // (no vuelves arriba). Solo actúa si estás navegando las rejillas.
   const rejillasEl = document.getElementById('rejillas');
+  // Principio de la rejilla, dejando libre el header (cambia de alto en móvil) y el
+  // mini selector flotante: con un número fijo, en móvil tapaban la primera fila.
+  const inicioRejilla = () =>
+    (rejillasEl?.offsetTop ?? 0) - (document.getElementById('site-header')?.offsetHeight ?? 84) - 16;
   const scrollCarta: Record<string, number> = {};
   tabs.forEach((tab) => {
     tab.addEventListener('click', () => {
@@ -487,7 +491,7 @@ const SYS: Record<string, string> = {
       // nueva carta (o su principio si es la primera vez). Tras el scroll-por-
       // focus del click(), para que no lo pise.
       if (rejillasEl && window.scrollY > rejillasEl.offsetTop - 200) {
-        const dest = scrollCarta[nueva] !== undefined ? scrollCarta[nueva] : rejillasEl.offsetTop - 150;
+        const dest = scrollCarta[nueva] !== undefined ? scrollCarta[nueva] : inicioRejilla();
         setTimeout(() => window.scrollTo({ top: dest }), 0);
       }
     });
@@ -535,6 +539,11 @@ const SYS: Record<string, string> = {
     miniBuscador?.addEventListener('input', () => {
       buscador.value = miniBuscador.value;
       filtrar();
+      // Al filtrar, la rejilla encoge y el resultado queda muy por encima de donde
+      // estás: subimos a su principio para que se vea lo que has buscado.
+      if (miniBuscador.value.trim() && rejillasEl && window.scrollY > inicioRejilla()) {
+        window.scrollTo({ top: inicioRejilla() });
+      }
     });
     miniBuscador?.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {

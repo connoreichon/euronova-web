@@ -4,11 +4,29 @@
 > Web en vivo: **https://euronova.pages.dev** (Cloudflare Pages, deploy automático al hacer push a `main`).
 > Stack: Astro 7 + Tailwind v4. Datos centralizados en `src/data/site.ts`. Ver también `HANDOFF.md`.
 
-Última actualización: 2026-08-28.
+Última actualización: 2026-12-17.
 
 ---
 
-## ✅ HECHO (esta tanda, ya desplegado)
+## ✅ HECHO (17-12-2026)
+
+- **BUSCADOR DE /cartas ROTO desde el 11-jul**: buscar "7016" seguía enseñando los 213
+  colores. `.color-item { display: flex }` (global.css, fuera de las capas de Tailwind)
+  ganaba a la utilidad `hidden` que pone el filtro. Arreglado con `:not(.hidden)`.
+  REGLA: en `global.css` no dar `display` a nada que el JS esconda con `hidden`.
+  Además, al buscar desde la lupa flotante la página sube al resultado.
+- **Portada 8 px más ancha que el móvil**: los halos `.halo-rojo::before` sobresalían y
+  el botón de WhatsApp quedaba cortado por abajo. `main { overflow-x: clip }`.
+- **Datos para Google**: horario partido (7:30-13:30 / 16:00-19:30, antes decía abierto a
+  mediodía), fuera `aggregateRating` (no está permitido marcar la propia nota de Google) y
+  `robots.txt` apuntando al sitemap de euronova.pages.dev (seguía el de GitHub Pages).
+- **Rótulo real sobre el mapa** (`Ubicacion.astro`, `marca/rotulo.svg`).
+- "Abierto ahora" usa la hora de España aunque el móvil esté en otra zona horaria.
+- Nosotros: "Carta física" llevaba el icono de WhatsApp y abría /cartas. Ahora, flecha.
+- Productos: fuera "5 en la gama" (contaba fichas de muestra, no el catálogo real).
+- `public/pruebas-logo` estaba publicado: movido a `material-cliente/pruebas-logo`.
+
+## ✅ HECHO (julio-agosto, ya desplegado)
 
 - **Privacidad**: teléfono y WhatsApp reales → **ficticios** en `src/data/site.ts`
   (tel `951 23 45 67`, WhatsApp `34612345678`). ⚠️ Restaurar los reales antes de
@@ -121,26 +139,23 @@
 
 ## PENDIENTE (por hacer)
 
-1. **Fachada del probador** (`public/assets/img/simulador/fachada.jpg` + `fachada-mask.png`):
-   cambiar por una fachada sencilla pero que mole + regenerar la mascara (blanco = muro
-   pintable). Mantener probar/dividir colores. El probador es `Tintometria.astro` (#color).
-2. **Mover CTA "mejor en persona"** (`CTAFinal.astro`) para que vaya **junto a Google
-   Maps** (`Ubicacion.astro`): texto "mejor ven en persona" al lado del mapa.
-3. **Ficha de producto BUPISA Nakar** (interior): recortar el bote a PNG (tamano
-   ESTANDAR fijo, plantilla reutilizable; asa siempre hacia atras o todas sin asa) +
-   descripcion de la ficha tecnica (buscar en bupisa.com). Va en Pinturas de Interior.
-   BLOQUEADO: la foto del bote se pego en el chat y NO es accesible como archivo.
-4. **Bugs movil/PC de /cartas y probador** (de la ultima captura):
-   - Movil: el mini-selector RAL/NCS/EUROTREND + lupa (`#mini-cartas`) queda **solapado
-     por el header** -> bajar su `top`.
-   - PC: ese mini-buscador **no aparece** -> revisar el IntersectionObserver / visibilidad.
-   - Movil: **bordes gruesos feos** en el apartado "muestra de la pared" del probador ->
-     afinar/quitar esos bordes.
-5. **Decidir el rojo**: oficial `#e3000f` (del vectorial) vs `#d2262b` (el de la web,
-   sacado de una foto). Ver notas tecnicas.
-6. **Sin usar todavia**: `marca/rotulo.svg` (el cartel entero de la tienda) y
-   `marca/sello-tienda-de-pinturas.svg`. Encajan en la seccion de ubicacion.
+**Antes de darla por publicada de verdad**
+1. **Teléfono y WhatsApp reales** en `src/data/site.ts` (los de ahora son ficticios y la
+   web ya es indexable: un cliente podría llamar a un número que no es de la tienda).
+2. **Aviso legal y privacidad**: no hay. Hacen falta los datos del titular confirmados.
+3. **Dominio**: `euronova.es` está registrado (Dinahosting) y tiene correo, pero no web.
+   Si es de la tienda, se puede apuntar aquí. Cambiar entonces `site` en
+   `astro.config.mjs` y la línea `Sitemap` de `public/robots.txt`.
 
+**Del cliente**: foto real de la tienda, horario de sábados, 3 reseñas reales de Google,
+carta Eurotrend, año de apertura.
+
+**De diseño**
+4. **Fachada del probador** (`simulador/fachada.jpg` + `fachada-mask.png`): cambiarla por
+   una sencilla pero con gracia. Hubo un intento el 29-jul y se revirtió.
+5. **Decidir el rojo**: oficial `#e3000f` (vectorial) o `#d2262b` (el de la web, sacado de
+   una foto). Ahora conviven: el rótulo del mapa lleva el oficial.
+6. **Sin usar**: `marca/sello-tienda-de-pinturas.svg`.
 
 ## 🧰 NOTAS TÉCNICAS / GOTCHAS
 

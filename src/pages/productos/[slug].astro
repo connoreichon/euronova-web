@@ -25,7 +25,6 @@ const FONDO = /^(fondo|reparación|refuerzo)/i;
 const soporteUso = [
   ...new Set(categoria.productos.map((p) => p.tipo.split('·')[0].trim()).filter((s) => !FONDO.test(s)))
 ].join(' · ');
-const nRef = categoria.productos.length;
 ---
 
 <Base
@@ -105,8 +104,8 @@ const nRef = categoria.productos.length;
             <dd class="mt-1 font-mono text-[13px] leading-snug text-papel/85">{soporteUso}</dd>
           </div>
           <div>
-            <dt class="text-[11px] tracking-wide text-papel/45 uppercase">Referencias</dt>
-            <dd class="mt-1 font-mono text-[13px] leading-snug text-papel/85">{nRef} en la gama</dd>
+            <dt class="text-[11px] tracking-wide text-papel/45 uppercase">En tienda</dt>
+            <dd class="mt-1 font-mono text-[13px] leading-snug text-papel/85">Catálogo completo</dd>
           </div>
         </dl>
       </div>
@@ -117,7 +116,7 @@ const nRef = categoria.productos.length;
       <section class="pt-14 md:pt-20">
         <div class="container-x">
           <p class="kicker-brocha kicker-brocha--sm text-rojo">Productos destacados</p>
-          <h2 class="display mt-2 text-2xl text-white md:text-3xl">Algunos de {categoria.nombre}</h2>
+          <h2 class="display mt-2 text-2xl text-white md:text-3xl">Productos de esta gama</h2>
           <p class="mt-2 text-[14px] text-papel/60">Pincha un producto para ver su ficha técnica.</p>
           <div class="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
             {productosCat.map((p) => (

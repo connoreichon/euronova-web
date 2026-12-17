@@ -42,7 +42,7 @@ Push a `main` → GitHub Action (`.github/workflows/deploy.yml`) construye y pub
 **La clienta es la madre del usuario** y da feedback. El usuario itera mucho sobre estética; hay que ejecutar con criterio de director de arte, no solo "hacer que funcione".
 
 ### Datos del negocio (en `src/data/site.ts`)
-- Tel: `951 23 64 18` · **WhatsApp REAL: `34686057191`** (ya no es placeholder) · mensaje: "Hola, me gustaría hacer una consulta."
+- Tel: `PENDIENTE (no publicar)` · **WhatsApp: `PENDIENTE (no publicar)`** (en la web va uno ficticio) · mensaje: "Hola, me gustaría hacer una consulta."
 - Email: `info@euronova.es` (dominio euronova.es CAÍDO — comprobar buzón).
 - Dirección mostrada: "Camino de Coín, esquina C/ Yedra" (🟡 PENDIENTE confirmar; el registro dice C/ Río Corbones 8, parece solo administrativa). Street View la sitúa en esa esquina.
 - Horario: L-V 7:30–13:30 / 16:00–19:30; Sábado "Consultar por teléfono" (🟡 pendiente); Domingo cerrado.

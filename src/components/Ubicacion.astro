@@ -1,5 +1,6 @@
 ---
 import { site } from '../data/site';
+import { asset } from '../lib/asset';
 
 const wa = `https://wa.me/${site.whatsapp}?text=${encodeURIComponent(site.whatsappMensaje)}`;
 ---
@@ -74,14 +75,30 @@ const wa = `https://wa.me/${site.whatsapp}?text=${encodeURIComponent(site.whatsa
       </div>
       {
         site.mapsEmbed ? (
-          <iframe
-            src={site.mapsEmbed}
-            title={`Mapa: ${site.nombre}`}
-            class="min-h-80 w-full flex-1 rounded-2xl border-0"
-            loading="lazy"
-            referrerpolicy="no-referrer-when-downgrade"
-            allowfullscreen
-          />
+          <div class="flex flex-1 flex-col overflow-hidden rounded-2xl border border-white/10">
+            <!-- El rótulo REAL de la fachada (arte vectorial del cliente): quien
+                 llega en coche reconoce la tienda por el cartel, no por el número. -->
+            <img
+              src={asset('/assets/marca/rotulo.svg')}
+              alt="Rótulo rojo de la fachada: Euronova, tienda de pinturas"
+              class="block h-auto w-full bg-[#e3000f]"
+              width="791"
+              height="80"
+              loading="lazy"
+              decoding="async"
+            />
+            <iframe
+              src={site.mapsEmbed}
+              title={`Mapa: ${site.nombre}`}
+              class="min-h-80 w-full flex-1 border-0"
+              loading="lazy"
+              referrerpolicy="no-referrer-when-downgrade"
+              allowfullscreen
+            />
+            <p class="bg-white/[0.04] px-4 py-2.5 text-[12.5px] text-papel/70">
+              Busca este rótulo rojo en la fachada.
+            </p>
+          </div>
         ) : (
           <div class="mat-suelo relative flex min-h-80 flex-1 flex-col items-center justify-center gap-4 rounded-2xl p-8 text-center">
             <svg viewBox="0 0 24 24" class="h-12 w-12 text-rojo" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
@@ -166,7 +183,8 @@ const wa = `https://wa.me/${site.whatsapp}?text=${encodeURIComponent(site.whatsa
       [7.5, 13.5],
       [16, 19.5]
     ];
-    const now = new Date();
+    // Hora de la TIENDA, no la del móvil de quien mira (hay clientela extranjera).
+    const now = new Date(new Date().toLocaleString('en-US', { timeZone: 'Europe/Madrid' }));
     const dia = now.getDay(); // 0 domingo … 6 sábado
     const t = now.getHours() + now.getMinutes() / 60;
     const laborable = dia >= 1 && dia <= 5;

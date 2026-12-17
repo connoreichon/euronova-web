@@ -77,18 +77,19 @@ const {
           addressCountry: 'ES'
         },
         areaServed: ['Mijas', 'Fuengirola', 'Costa del Sol'],
-        aggregateRating: {
-          '@type': 'AggregateRating',
-          ratingValue: '4.8',
-          reviewCount: '98'
-        },
+        // Sin aggregateRating a propósito: Google no admite que un negocio local
+        // marque en su propia web la nota que tiene en Google (reseñas "self-serving").
         sameAs: [site.redes.instagram, site.redes.facebook],
-        openingHoursSpecification: {
+        // Dos tramos: la tienda cierra a mediodía (igual que `site.horario`).
+        openingHoursSpecification: [
+          ['07:30', '13:30'],
+          ['16:00', '19:30']
+        ].map(([opens, closes]) => ({
           '@type': 'OpeningHoursSpecification',
           dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'],
-          opens: '07:30',
-          closes: '19:30'
-        },
+          opens,
+          closes
+        })),
         makesOffer: [
           'Pintura para interior',
           'Pintura para fachadas',

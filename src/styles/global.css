@@ -117,6 +117,14 @@ body {
   overflow-x: hidden;
 }
 
+/* Los halos decorativos (.halo-rojo) sobresalen un 8% por cada lado. En móvil eso
+   ensanchaba la página 8px (390 → 398) y, como los elementos fijos se miden contra
+   ese ancho, el botón de WhatsApp quedaba cortado por abajo. `clip` recorta sin
+   crear un contenedor de scroll, así que no rompe sticky ni las anclas. */
+main {
+  overflow-x: clip;
+}
+
 /* --- ATMÓSFERA GLOBAL --------------------------------------------------------
    Capa fija (no repinta al hacer scroll) que da profundidad a TODA la web:
    un amanecer cálido arriba, dos halos rojos de marca muy tenues, y una viñeta
@@ -1560,6 +1568,24 @@ body.modal-lock {
   opacity: 1;
   padding-right: 0.4rem;
 }
+/* En móvil no caben las tres cartas Y el buscador abierto (la barra se salía por la
+   izquierda): mientras buscas queda solo la carta activa. Al cerrar la lupa vuelven. */
+@media (max-width: 767px) {
+  #mini-cartas.buscando .mini-carta:not(.is-on) {
+    display: none;
+  }
+  #mini-cartas.buscando .mini-buscador {
+    width: 10.5rem;
+  }
+}
+/* iPhone hace zoom solo al tocar un campo con letra de menos de 16px y descoloca la
+   página entera. En pantallas táctiles los buscadores van a 16px. */
+@media (pointer: coarse) {
+  input[type='search'],
+  input[type='text'] {
+    font-size: 16px;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   #mini-cartas,
   .mini-buscador {
@@ -1930,8 +1956,11 @@ body.modal-lock {
 }
 /* CASILLAS UNIFORMES: la tarjeta es columna flex; el swatch mantiene su alto y la
    etiqueta crema CRECE para llenar la casilla (misma altura por fila del grid),
-   así no queda franja oscura bajo el texto y todas las muestras se ven idénticas. */
-.color-item,
+   así no queda franja oscura bajo el texto y todas las muestras se ven idénticas.
+   OJO con el :not(.hidden): esta hoja va FUERA de las capas de Tailwind y gana a la
+   utilidad `hidden`, que es la que usa el buscador para esconder lo que no coincide.
+   Sin él, buscar "7016" seguía enseñando los 213 colores. */
+.color-item:not(.hidden),
 .blanco-item {
   display: flex;
   flex-direction: column;
