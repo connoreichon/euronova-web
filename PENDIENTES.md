@@ -10,6 +10,11 @@
 
 ## ✅ HECHO (17-12-2026)
 
+- **Menú más grande**: móvil de 12 a 16 px (crece con la pantalla) y ordenador de 13 a 16,
+  en blanco puro y seminegrita. En móvil "Color" y "Cartas" (cortos) para que quepan las
+  cinco sin deslizar: antes "Tienda" no se veía. En tablet el menú se partía en 2-3 líneas;
+  ahora va en segunda fila hasta 1024 px.
+- **Teléfono, WhatsApp y correo de la tienda** puestos en `src/data/site.ts`.
 - **GOTAS NUEVAS (pintura líquida en WebGL)**: `src/lib/pintura.ts`. Se descuelgan del
   canto rojo del header, caen, revientan y chorrean, con luz y brillo de pintura fresca.
   Las piezas se funden solas (campo de grosor), no son siluetas pegadas.
@@ -19,6 +24,12 @@
   - No revientan sobre texto ni botones, y si el scroll pone un texto encima, se retiran.
   - Medido: 60 fps, 0,5 ms por frame (RTX 4060 Ti); 60 con la CPU frenada 6x; 30 sin GPU.
     Si el aparato no llega, baja la nitidez sola. Sin probar en un móvil físico.
+  - **La pared arranca SIEMPRE limpia** (lo pidió Ale): nada de manchas previas. La primera
+    gota nace cuando el rojo de portada ya ha pasado bajo el header. Mientras el rojo tapa
+    la pantalla el motor está parado; la mancha que queda tapada por una zona roja se borra.
+    OJO: si se añade una sección con fondo OPACO, sumarla a `TAPAN` en `pintura.ts`.
+  - Cada gota tiene su forma (`nuevaForma`): cola torcida, grumo a un lado y tamaño
+    distinto. La lágrima simétrica se veía "demasiado perfecta".
   - En desarrollo, `window.__pintura` congela y avanza a mano. No va a producción.
 - **BUSCADOR DE /cartas ROTO desde el 11-jul**: buscar "7016" seguía enseñando los 213
   colores. `.color-item { display: flex }` (global.css, fuera de las capas de Tailwind)
@@ -150,8 +161,9 @@
 ## PENDIENTE (por hacer)
 
 **Antes de darla por publicada de verdad**
-1. **Teléfono y WhatsApp reales** en `src/data/site.ts` (los de ahora son ficticios y la
-   web ya es indexable: un cliente podría llamar a un número que no es de la tienda).
+1. **Confirmar el teléfono**: desde el 17-12-2026 va `641 10 93 80` (lo dio Ale) en
+   llamada y WhatsApp. No coincide con los que había apuntados antes: probar que la tienda
+   contesta y que ese móvil tiene WhatsApp.
 2. **Aviso legal y privacidad**: no hay. Hacen falta los datos del titular confirmados.
 3. **Dominio**: `euronova.es` está registrado (Dinahosting) y tiene correo, pero no web.
    Si es de la tienda, se puede apuntar aquí. Cambiar entonces `site` en

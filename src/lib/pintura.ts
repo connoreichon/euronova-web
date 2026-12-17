@@ -122,22 +122,45 @@ const COLORES = ['#dc1f26'].map(lineal);
 const tono = () => COLORES[(Math.random() * COLORES.length) | 0];
 
 type Tinte = [number, number, number];
-type Colgante = { x: number; y0: number; r: number; t: number; dur: number; c: Tinte };
-type Gota = { x: number; y: number; vy: number; r: number; t: number; fin: number; sat: boolean; c: Tinte };
+/** Lo que hace distinta a cada gota: ninguna gota de pintura cae con silueta de dibujo. */
+type Forma = {
+  dobla: number; // cuánto se tuerce la cola, en radios
+  giro: number; // a qué ritmo culebrea
+  fase: number;
+  largo: number; // 0,55 = rechoncha, 1,5 = estirada
+  nudos: [number, number, number]; // grosor de la cola por tramos
+  bulto: [number, number, number]; // grumo descentrado: x, y, radio
+};
+type Colgante = { x: number; y0: number; r: number; t: number; dur: number; c: Tinte; f: Forma };
+type Gota = { x: number; y: number; vy: number; r: number; t: number; fin: number; sat: boolean; c: Tinte; f: Forma };
 type Dedo = { a: number; l: number; w: number; p: number; rompe: boolean };
 type Mota = { x: number; y: number; vx: number; vy: number; r: number; t: number; cae: number };
 type Chorro = { x: number; y: number; l: number; max: number; v: number; r: number; espera: number; fase: number; desvio: number };
 type Mancha = {
-  x: number; y: number; r: number; base: number; t: number; c: Tinte; scroll: number;
+  x: number; y: number; r: number; base: number; t: number; c: Tinte;
   moja: number; seca: number; fin: number; alarga: number;
   bultos: { x: number; y: number; r: number }[];
   dedos: Dedo[]; motas: Mota[]; chorros: Chorro[];
 };
 
+const nuevaForma = (): Forma => ({
+  dobla: R(0.12, 0.6) * (Math.random() < 0.5 ? -1 : 1),
+  giro: R(5, 12),
+  fase: R(0, 6.3),
+  largo: R(0.55, 1.5),
+  nudos: [R(0.55, 0.92), R(0.26, 0.58), R(0.07, 0.3)],
+  bulto: [R(-0.42, 0.42), R(-0.55, 0.3), R(0.5, 0.82)]
+});
+
+// Lo que tapa el lienzo: zonas rojas, pie y vídeos de fondo. Si se añade a la web una
+// sección con fondo OPACO, hay que sumarla aquí o la pintura reventará detrás de ella.
+const TAPAN = '.hero-fondo,.hero-seam,.seccion-roja,.site-footer,section.bg-negro,.video-hero__media';
+
 const TOPE = 1400; // piezas por frame (en la práctica, 100-300)
 const CAMPOS = 12; // floats por pieza
 
 export function arrancarPintura(cv: HTMLCanvasElement): void {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const gl = cv.getContext('webgl2', {
     alpha: true,
     premultipliedAlpha: true,
@@ -148,7 +171,6 @@ export function arrancarPintura(cv: HTMLCanvasElement): void {
   });
   if (!gl) return; // sin WebGL2 la web se ve igual, solo que sin gotas
 
-  const QUIETO = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // ---------------------------------------------------------------- GPU
   let pCampo: WebGLProgram | null = null;
@@ -252,9 +274,29 @@ export function arrancarPintura(cv: HTMLCanvasElement): void {
   const cantoHeader = () =>
     document.getElementById('site-header')?.getBoundingClientRect().bottom ?? 0;
 
+  // Franjas del lienzo tapadas por zonas opacas, en px de pantalla.
+  const tapas = [...document.querySelectorAll<HTMLElement>(TAPAN)];
+  let franjas: [number, number][] = [];
+  const mirarTapas = () => {
+    const alto = window.innerHeight;
+    franjas = [];
+    for (const e of tapas) {
+      const b = e.getBoundingClientRect();
+      if (b.height && b.bottom > 0 && b.top < alto) franjas.push([b.top, b.bottom]);
+    }
+  };
+  const tapado = (y: number) => franjas.some(([a, b]) => y >= a - 1 && y <= b + 1);
+  /** ¿Se ve algo de fondo negro por debajo del header? */
+  const hayNegro = () => {
+    const alto = window.innerHeight;
+    for (let y = cantoHeader() + 6; y < alto; y += 24) if (!tapado(y)) return true;
+    return false;
+  };
+
   // ¿Hay algo que leer o pulsar ahí? La pintura no revienta encima: estorbaría.
   const LEGIBLE = 'p,h1,h2,h3,h4,li,a,button,dt,dd,span,label,td,th,input,iframe,img,svg';
   const ocupado = (x: number, y: number, rad: number) => {
+    if (tapado(y - rad) || tapado(y) || tapado(y + rad * 2.5)) return true;
     for (const [dx, dy] of [[0, 0], [-rad, 0], [rad, 0], [0, -rad], [0, rad], [0, rad * 1.8], [0, rad * 2.5]]) {
       if (document.elementFromPoint(x + dx, y + dy)?.closest(LEGIBLE)) return true;
     }
@@ -262,15 +304,16 @@ export function arrancarPintura(cv: HTMLCanvasElement): void {
   };
   /** Altura libre para reventar en esa vertical; si no hay, la gota pasa de largo. */
   const dondeCae = (x: number, r: number, desde: number) => {
-    for (let i = 0; i < 10; i++) {
+    for (let i = 0; i < 18; i++) {
       const y = R(desde, Math.min(H, window.innerHeight) * 0.92);
       const pegada = manchas.some((m) => Math.hypot(m.x - x, m.y - y) < m.base * 5);
-      if (!pegada && !ocupado(x, y, r * 3.4)) return y;
+      if (!pegada && !ocupado(x, y, r * 4.3)) return y;
     }
     return H + 80;
   };
 
   let ultimaX = -1;
+  let estrenadas = 0; // las tres primeras salen seguidas: es el estreno
   const nacer = () => {
     // En pantallas anchas, más a los lados que encima del texto.
     const margen = Math.max(70, (W - 1184) / 2 + 50);
@@ -282,13 +325,16 @@ export function arrancarPintura(cv: HTMLCanvasElement): void {
       if (ultimaX < 0 || Math.abs(x - ultimaX) > W * 0.18) break;
     }
     ultimaX = x;
+    estrenadas++;
     colgantes.push({
       x,
       c: tono(),
       y0: cantoHeader() - 2,
-      r: estrecho ? R(4.2, 7) : R(5.2, 9.5),
+      f: nuevaForma(),
+      // muchas chicas y alguna grande
+      r: estrecho ? 2.2 + 2.7 * Math.pow(Math.random(), 1.6) : 2.5 + 3.8 * Math.pow(Math.random(), 1.6),
       t: 0,
-      dur: R(1.1, 1.9)
+      dur: estrenadas < 3 ? R(0.55, 0.8) : R(1, 1.8)
     });
   };
 
@@ -352,17 +398,18 @@ export function arrancarPintura(cv: HTMLCanvasElement): void {
     const moja = R(3.4, 5);
     const seca = moja + R(2.2, 3.2);
     manchas.push({
-      x, y, r, base, t: 0, c, scroll: window.scrollY, moja, seca,
+      x, y, r, base, t: 0, c, moja, seca,
       fin: seca + R(1, 3), alarga, bultos, dedos, motas, chorros
     });
   };
 
-  let espera = 0.2;
+  let espera = 0.15;
   const paso = (dt: number, nacen: boolean) => {
     if (nacen) {
       espera -= dt;
-      if (espera <= 0) {
-        espera = estrecho ? R(0.9, 1.8) : R(0.45, 1.05);
+      // Solo gotea si el canto del header da al negro: desde una zona roja no se vería.
+      if (espera <= 0 && !tapado(cantoHeader() + 8)) {
+        espera = estrenadas < 3 ? R(0.25, 0.5) : estrecho ? R(0.7, 1.5) : R(0.35, 0.9);
         const tope = estrecho ? 5 : 8;
         if (manchas.length + gotas.length + colgantes.length < tope + 3) nacer();
       }
@@ -373,12 +420,12 @@ export function arrancarPintura(cv: HTMLCanvasElement): void {
       if (c.t >= c.dur) {
         const y = c.y0 + c.r * 4.6;
         const fin = Math.random() < 0.1 ? H + 80 : dondeCae(c.x, c.r, y + 120);
-        gotas.push({ x: c.x, y, vy: 95, r: c.r, t: 0, fin, sat: false, c: c.c });
+        gotas.push({ x: c.x, y, vy: 95, r: c.r, t: 0, fin, sat: false, c: c.c, f: c.f });
         // Al romperse el hilo quedan una o dos gotitas rezagadas.
-        for (let j = entero(1, 2); j > 0; j--) {
+        for (let j = entero(0, 3); j > 0; j--) {
           gotas.push({
-            x: c.x + R(-0.6, 0.6), y: y - c.r * (1.6 + j * 0.9), vy: R(30, 70),
-            r: c.r * R(0.16, 0.3), t: 0, fin: fin + R(-8, 10), sat: true, c: c.c
+            x: c.x + R(-0.9, 0.9), y: y - c.r * (1.4 + j * R(0.7, 1.4)), vy: R(25, 80),
+            r: c.r * R(0.14, 0.4), t: 0, fin: fin + R(-8, 10), sat: true, c: c.c, f: c.f
           });
         }
         colgantes.splice(i, 1);
@@ -390,8 +437,14 @@ export function arrancarPintura(cv: HTMLCanvasElement): void {
       g.vy += G * dt;
       g.y += g.vy * dt;
       if (g.y >= g.fin) {
+        // El sitio se eligió al soltarse: si desde entonces ha habido scroll, puede que
+        // ahora haya letras debajo. Se vuelve a mirar y, si las hay, pasa de largo.
+        if (g.fin < H && ocupado(g.x, g.fin, g.r * 3.7)) {
+          g.fin = H + 80;
+          continue;
+        }
         // la rezagada no revienta: se suma a la mancha que ya hay debajo
-        if (!g.sat && g.fin < H) reventar(g.x, g.fin, g.r, g.c);
+        if (!g.sat && g.fin < H) reventar(g.x, g.fin, g.r * 1.4, g.c);
         gotas.splice(i, 1);
       }
     }
@@ -490,18 +543,38 @@ export function arrancarPintura(cv: HTMLCanvasElement): void {
       const r = c.r * (0.35 + 0.65 * hincha * (2 - hincha));
       const baja = r * (-0.5 + 1.1 * hincha) + c.r * 4 * suelta * suelta * suelta;
       const y = c.y0 + baja;
-      pon(c.x - r * 0.9, c.y0 - r * 0.5, c.x + r * 0.9, c.y0 - r * 0.5, r * 0.9, r * 0.9, 0.3, 1);
-      pon(c.x, c.y0 - r * 0.3, c.x, y, r * (1 - 0.62 * suelta), r * (0.9 - 0.62 * suelta), 0, 1);
-      pon(c.x, y, c.x, y, r, r, 0, 1);
+      const f2 = c.f;
+      const vence = f2.dobla * r * 0.5 * suelta; // se vence hacia un lado al soltarse
+      pon(c.x - r * (0.9 + f2.dobla * 0.5), c.y0 - r * 0.5, c.x + r * (0.9 - f2.dobla * 0.5), c.y0 - r * 0.5, r * 0.9, r * 0.8, 0.3, 1);
+      pon(c.x, c.y0 - r * 0.3, c.x + vence, y, r * (1 - 0.62 * suelta), r * (0.9 - 0.62 * suelta), 0, 1);
+      pon(c.x + vence, y, c.x + vence, y, r, r, 0, 1);
+      pon(c.x + vence + f2.bulto[0] * r, y + f2.bulto[1] * r, c.x + vence + f2.bulto[0] * r, y + f2.bulto[1] * r, r * f2.bulto[2] * hincha, r * f2.bulto[2] * hincha, 0, 1);
     }
     for (const g of gotas) {
       tinta = g.c;
-      // Recién suelta tiembla (tensión superficial); luego se estira con la velocidad.
-      const tiembla = Math.exp(-g.t * 5) * Math.sin(g.t * 34) * 0.12;
-      const cola = g.sat ? g.r * 1.2 : g.r * lim(1.1 + g.vy * 0.0042, 1.2, 4.6);
-      const r = g.r * (1 + tiembla);
-      pon(g.x, g.y, g.x, g.y - cola, r, r * 0.16, 0, 1);
-      pon(g.x, g.y, g.x, g.y + r * 0.1, r * 0.7, r * 0.6, 0, 1);
+      if (g.sat) {
+        pon(g.x, g.y, g.x + g.f.dobla * g.r, g.y - g.r * 1.3, g.r, g.r * 0.4, 0, 1);
+        continue;
+      }
+      // La pintura no cae con silueta de lágrima: tiembla, lleva un grumo a un lado y
+      // arrastra una cola torcida que culebrea y se adelgaza a trozos.
+      const f = g.f;
+      const tiembla = (0.05 + 0.16 * Math.exp(-g.t * 2.2)) * Math.sin(g.t * f.giro * 3.1 + f.fase);
+      const r = g.r * (1 + tiembla * 0.6);
+      const cola = g.r * lim(1 + g.vy * 0.0036, 1.1, 4) * f.largo * (1 - tiembla);
+      pon(g.x, g.y, g.x, g.y, r, r, 0, 1);
+      pon(g.x + f.bulto[0] * r, g.y + f.bulto[1] * r, g.x + f.bulto[0] * r * 1.3, g.y + (f.bulto[1] - 0.3) * r, r * f.bulto[2], r * f.bulto[2] * 0.7, 0, 1);
+      let px = g.x;
+      let py = g.y;
+      let pr = r * 0.92;
+      for (let i = 0; i < 3; i++) {
+        const q = i === 0 ? 0.4 : i === 1 ? 0.74 : 1.06;
+        const nx = g.x + f.dobla * g.r * Math.sin(f.fase + g.t * f.giro + i * 1.25) * q * 1.3;
+        const ny = g.y - (cola + g.r * 0.4) * q;
+        const nr = g.r * f.nudos[i];
+        pon(px, py, nx, ny, pr * 0.9, nr, 0, 1);
+        px = nx; py = ny; pr = nr;
+      }
     }
   };
 
@@ -531,18 +604,30 @@ export function arrancarPintura(cv: HTMLCanvasElement): void {
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   };
 
-  // Las manchas están fijas y la página se mueve: si al hacer scroll un texto queda
-  // encima de una, se retira. Se mira UNA cada décima de segundo y solo si hubo scroll.
+  // Las manchas están fijas y la página se mueve. Diez veces por segundo:
+  //  - la que queda tapada por una zona roja se borra, para que al destaparla la pared
+  //    esté limpia y no aparezcan manchas que nadie ha visto caer;
+  //  - si el scroll pone un texto encima de otra, esa se retira (se mira una por turno).
   let turno = 0;
-  let reloj = 0;
+  let reloj = 1;
+  let negro = false;
   const revisar = (dt: number) => {
     reloj += dt;
-    if (reloj < 0.1 || !manchas.length) return;
+    if (reloj < 0.1) return;
     reloj = 0;
+    mirarTapas();
+    negro = hayNegro();
+    if (!negro) {
+      colgantes.length = gotas.length = manchas.length = 0;
+      return;
+    }
+    for (let i = manchas.length - 1; i >= 0; i--) {
+      const m = manchas[i];
+      if (tapado(m.y - m.base * 1.4) && tapado(m.y) && tapado(m.y + m.base * 2.4)) manchas.splice(i, 1);
+    }
+    if (!manchas.length) return;
     const m = manchas[++turno % manchas.length];
-    if (m.t > m.fin || Math.abs(m.scroll - window.scrollY) < 4) return;
-    m.scroll = window.scrollY;
-    if (ocupado(m.x, m.y, m.base)) m.t = m.fin;
+    if (m.t < m.fin && ocupado(m.x, m.y, m.base * 0.85)) m.t = m.fin;
   };
 
   // --------------------------------------------------- vigilar los fps
@@ -582,6 +667,7 @@ export function arrancarPintura(cv: HTMLCanvasElement): void {
   };
 
   let antes = 0;
+  let sucio = true; // queda algo dibujado por borrar
   let parado = false;
   const frame = (t: number) => {
     // Se reprograma ANTES de dibujar: pase lo que pase, el fondo sigue vivo.
@@ -595,6 +681,9 @@ export function arrancarPintura(cv: HTMLCanvasElement): void {
     vigilar(ms);
     const dt = Math.min(ms, 50) / 1000;
     revisar(dt);
+    // Mientras el rojo tapa toda la pantalla no hay pintura que mover ni que dibujar.
+    if (!negro && !sucio) return;
+    sucio = negro;
     // Dos pasos si el frame es largo: los impactos no saltan.
     if (dt > 0.02) {
       paso(dt / 2, true);
@@ -603,18 +692,6 @@ export function arrancarPintura(cv: HTMLCanvasElement): void {
       paso(dt, true);
     }
     pintar();
-  };
-
-  /** Pared ya vivida: unas manchas de antes, para no arrancar en vacío. */
-  const poso = (cuantas: number) => {
-    const arriba = cantoHeader() + 60;
-    for (let i = 0; i < cuantas; i++) {
-      const lado = i % 2 ? R(0.6, 0.97) : R(0.03, 0.4);
-      const r = estrecho ? R(4, 6) : R(5, 8);
-      const y = dondeCae(W * lado, r, arriba);
-      if (y < H) reventar(W * lado, y, r);
-      for (let j = entero(20, 110); j > 0; j--) paso(1 / 30, false);
-    }
   };
 
   const iniciar = () => {
@@ -637,7 +714,6 @@ export function arrancarPintura(cv: HTMLCanvasElement): void {
       anchoPrevio = w;
       altoPrevio = h;
       medir();
-      if (QUIETO) pintar();
     },
     { passive: true }
   );
@@ -646,16 +722,10 @@ export function arrancarPintura(cv: HTMLCanvasElement): void {
     viva = false;
   });
   cv.addEventListener('webglcontextrestored', () => {
-    if (iniciar() && QUIETO) pintar();
+    iniciar();
   });
 
-  if (QUIETO) {
-    poso(5);
-    for (const m of manchas) m.t = Math.min(m.t, m.moja);
-    pintar();
-    return;
-  }
-  poso(estrecho ? 3 : 5);
+  // La pared arranca LIMPIA: la primera mancha es la de la primera gota que se ve caer.
   requestAnimationFrame(frame);
 
   // Banco de pruebas, solo en desarrollo: congelar y avanzar a mano.
@@ -663,12 +733,13 @@ export function arrancarPintura(cv: HTMLCanvasElement): void {
     (window as unknown as Record<string, unknown>).__pintura = {
       para: (v = true) => { parado = v; },
       limpia: () => { colgantes.length = gotas.length = manchas.length = 0; },
-      cuelga: (x: number, r: number) => { colgantes.push({ x, c: tono(), y0: cantoHeader() - 2, r, t: 0, dur: 1.4 }); },
+      cuelga: (x: number, r: number) => { colgantes.push({ x, c: tono(), f: nuevaForma(), y0: cantoHeader() - 2, r, t: 0, dur: 1.4 }); },
       revienta: reventar,
       paleta: (hex: string[]) => { COLORES.splice(0, 99, ...hex.map(lineal)); },
       avanza: (s: number) => { for (let i = Math.round(s * 120); i > 0; i--) paso(1 / 120, false); pintar(); },
-      fotograma: (s: number) => { paso(s, true); revisar(s); pintar(); },
-      estado: () => ({ piezas: n, manchas: manchas.length, gotas: gotas.length, calidad, lienzo: [cv.width, cv.height], campo: [CW, CH] }),
+      fotograma: (s: number) => { revisar(s); if (negro) paso(s, true); pintar(); },
+      tapan: () => manchas.filter((m) => m.t < m.fin && ocupado(m.x, m.y, m.base * 0.85)).length,
+      estado: () => ({ piezas: n, manchas: manchas.length, gotas: gotas.length, colgantes: colgantes.length, negro, estrenadas, calidad, lienzo: [cv.width, cv.height], campo: [CW, CH] }),
       mide: (veces: number) => {
         const px = new Uint8Array(4);
         const t0 = performance.now();

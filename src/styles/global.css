@@ -98,7 +98,7 @@ html {
 :root {
   --alto-header: 7.5rem;
 }
-@media (min-width: 768px) {
+@media (min-width: 1024px) {
   :root {
     --alto-header: 5.5rem;
   }
@@ -170,7 +170,7 @@ body::after {
 :where(section[id]) {
   scroll-margin-top: calc(var(--alto-header) + 1rem);
 }
-@media (min-width: 768px) {
+@media (min-width: 1024px) {
   :where(section[id]) {
     scroll-margin-top: 5.5rem; /* header de una fila en desktop */
   }

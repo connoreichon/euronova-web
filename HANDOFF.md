@@ -42,8 +42,8 @@ Push a `main` → GitHub Action (`.github/workflows/deploy.yml`) construye y pub
 **La clienta es la madre del usuario** y da feedback. El usuario itera mucho sobre estética; hay que ejecutar con criterio de director de arte, no solo "hacer que funcione".
 
 ### Datos del negocio (en `src/data/site.ts`)
-- Tel: `PENDIENTE (no publicar)` · **WhatsApp: `PENDIENTE (no publicar)`** (en la web va uno ficticio) · mensaje: "Hola, me gustaría hacer una consulta."
-- Email: `info@euronova.es` (dominio euronova.es CAÍDO — comprobar buzón).
+- Tel y WhatsApp: `641 10 93 80` (17-12-2026) · mensaje: "Hola, me gustaría hacer una consulta."
+- Email: `info@euronova.es` (el servidor de correo responde; el dominio no tiene web).
 - Dirección mostrada: "Camino de Coín, esquina C/ Yedra" (🟡 PENDIENTE confirmar; el registro dice C/ Río Corbones 8, parece solo administrativa). Street View la sitúa en esa esquina.
 - Horario: L-V 7:30–13:30 / 16:00–19:30; Sábado "Consultar por teléfono" (🟡 pendiente); Domingo cerrado.
 - Marcas distribuidas: **Bupisa** (Burgos) y **Rugoplast/Pinturas Cabello** (Granada). Duracolor se ve en su escaparate pero se dejó FUERA por decisión del usuario.

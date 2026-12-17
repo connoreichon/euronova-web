@@ -16,17 +16,12 @@ export const site = {
   fundadoEn: 2003, // PENDIENTE: confirmar año real de apertura ("+20 años")
 
   // --- Contacto -------------------------------------------------------------
-  // ⚠️ TELÉFONO FICTICIO (placeholder): el número real se retiró de la web pública
-  //    por privacidad. Sustituir por el número real de la tienda antes de publicar
-  //    en el dominio definitivo.
-  telefono: '951 23 45 67',
-  telefonoLink: '+34951234567',
-  // ⚠️ WhatsApp FICTICIO (placeholder): el número real se retiró de la web pública
-  //    por privacidad. Solo dígitos con prefijo de país, sin "+". Sustituir por el
-  //    WhatsApp real de la tienda antes de publicar en el dominio definitivo.
-  whatsapp: '34612345678',
+  // Teléfono de la tienda, facilitado por Ale el 17-12-2026 para publicarlo.
+  telefono: '641 10 93 80',
+  telefonoLink: '+34641109380',
+  // WhatsApp: solo dígitos con prefijo de país, sin "+". Es el mismo número.
+  whatsapp: '34641109380',
   whatsappMensaje: 'Hola, me gustaría hacer una consulta.',
-  // PENDIENTE: el dominio euronova.es está caído — confirmar si este email sigue activo.
   email: 'info@euronova.es',
 
   // --- Ubicación ------------------------------------------------------------
