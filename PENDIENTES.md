@@ -10,6 +10,16 @@
 
 ## ✅ HECHO (17-12-2026)
 
+- **GOTAS NUEVAS (pintura líquida en WebGL)**: `src/lib/pintura.ts`. Se descuelgan del
+  canto rojo del header, caen, revientan y chorrean, con luz y brillo de pintura fresca.
+  Las piezas se funden solas (campo de grosor), no son siluetas pegadas.
+  - Color en UNA línea: `COLORES`. Van en rojo; probado también con azul y amarillo.
+  - Lecciones: chorros finos y fundido a negro PARECEN SANGRE (por eso son cortos,
+    gordos y al irse encogen). Dedos a espacios iguales = erizo.
+  - No revientan sobre texto ni botones, y si el scroll pone un texto encima, se retiran.
+  - Medido: 60 fps, 0,5 ms por frame (RTX 4060 Ti); 60 con la CPU frenada 6x; 30 sin GPU.
+    Si el aparato no llega, baja la nitidez sola. Sin probar en un móvil físico.
+  - En desarrollo, `window.__pintura` congela y avanza a mano. No va a producción.
 - **BUSCADOR DE /cartas ROTO desde el 11-jul**: buscar "7016" seguía enseñando los 213
   colores. `.color-item { display: flex }` (global.css, fuera de las capas de Tailwind)
   ganaba a la utilidad `hidden` que pone el filtro. Arreglado con `:not(.hidden)`.
